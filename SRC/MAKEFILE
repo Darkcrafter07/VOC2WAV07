@@ -1,0 +1,10 @@
+# MAKEFILE for XMI2MID.EXE (Watcom C/C++ 32-bit v11.0c, DOS/4GW)
+
+prod = /3r /s /otexan /zq
+compileoptions = $(prod)
+
+VOC2WAV.EXE : voc2wav.obj
+	wlink @makefile.lnk
+
+voc2wav.obj : voc2wav.c voc2wav.h
+	wcc386 voc2wav.c $(compileoptions)

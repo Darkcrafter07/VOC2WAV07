@@ -1,0 +1,9 @@
+#MAKEFILE.LNK
+system dos4g
+option map
+option stack=90k
+option stub=stub32c.exe
+option stub=dos32a.exe
+library clib3r.lib
+name VOC2WAV.EXE
+file voc2wav.obj
