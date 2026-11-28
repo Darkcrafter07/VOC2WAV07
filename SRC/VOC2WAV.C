@@ -2955,6 +2955,9 @@ static int parse_interactive_line(char *line, char *argv[], int max_args)
 {
     int argc = 1;
     char *p = line;
+    const char *base_tok;
+    const char *s1;
+    const char *s2;
 
     argv[0] = "voc2wav";
     while (*p && argc < max_args)
@@ -2977,6 +2980,21 @@ static int parse_interactive_line(char *line, char *argv[], int max_args)
             argv[argc++] = p;
             while (*p && *p != ' ' && *p != '\t' && *p != '\r' && *p != '\n') p++;
             if (*p) *p++ = '\0';
+        }
+
+        if (argc == 2)
+        {
+            s1 = strrchr(argv[1], '\\');
+            s2 = strrchr(argv[1], '/');
+            base_tok = (s1 > s2) ? (s1 + 1) : (s2 ? (s2 + 1) : argv[1]);
+
+            if (_stricmp(base_tok, "voc2wav") == 0 ||
+                _stricmp(base_tok, "voc2wav.exe") == 0 ||
+                _stricmp(base_tok, "voc2wavxp") == 0 ||
+                _stricmp(base_tok, "voc2wavxp.exe") == 0)
+            {
+                argc = 1;
+            }
         }
     }
     return argc;
