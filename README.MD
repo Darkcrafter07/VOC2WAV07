@@ -36,64 +36,8 @@ k) The `.exe` will appear in `/Build/Debug/` or `/Build/Release/`.
 * **Seamless File Merging (`-merge` & `-mergename`):** Concatenates multiple `.voc` or `.wav` files back into a single continuous audio file, converting mismatched sample rates or formats on the fly.
 * **DOS 8.3 Filename & Batch Mode Support:** Includes automatic DOS `8.3` filename truncation (`-83`), conversion reports (`V2WRPT.TXT`), and interactive scrollable help (`V2WREAD.TXT`).
 
-## Usage
-
-Open Command Prompt (`cmd`), DOS shell, or terminal in the folder containing `voc2wav` and your audio files.
-
-### 1. Convert VOC <-> WAV (PCM & IMA ADPCM)
-
-Convert `.voc` to 8-bit PCM `.wav`:
-```cmd
-voc2wav sound.voc sound.wav
-```
-
-Convert `.wav` back to `.voc`:
-```cmd
-voc2wav sound.wav sound.voc
-```
-
-Convert `.voc` or PCM `.wav` to 4-bit Intel/DVI IMA ADPCM `.wav`:
-```cmd
-voc2wav sound.wav sound_adpcm.wav -adpcm
-```
-
-Convert to 2-bit, 3-bit, or 5-bit IMA ADPCM `.wav` (Cool Edit / Adobe Audition format):
-```cmd
-voc2wav sound.wav sound_5bit.wav -adpcm:5
-voc2wav sound.wav sound_3bit.wav -adpcm:3
-```
-
-### 2. Slice Files by Exact Byte Size (`-slice`)
-
-Split an audio file into chunks no larger than `65536` bytes each (`sound_01.wav`, `sound_02.wav`, ...):
-```cmd
-voc2wav sound.voc sound.wav -slice 65536
-```
-
-Split a `.wav` into 4-bit ADPCM `.wav` chunks under `32768` bytes each:
-```cmd
-voc2wav sound.wav chunk.wav -adpcm:4 -slice 32768
-```
-
-### 3. Merge Multiple Files (`-merge` & `-mergename`)
-
-Auto-detect and merge all sliced groups (`*_01.voc`, `*_01.wav`) in the current directory:
-```cmd
-voc2wav -merge
-```
-
-Auto-merge only files matching a specific root prefix (e.g., `mysnd_01.voc`, `mysnd_02.voc`, ... into `mysnd_merged.voc`):
-```cmd
-voc2wav -merge mysnd
-```
-
-Merge an explicit list of files in exact order (space-separated):
-```cmd
-voc2wav -mergename intro.wav loop.wav outro.wav full.wav
-```
-
 > **WARNING:** When converting or merging with `-replaceall` (or overwriting existing outputs), `voc2wav` will overwrite existing files without prompting!
 
 ## License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License** â€” see the [LICENSE](LICENSE) file for details.
