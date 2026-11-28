@@ -1,3 +1,3 @@
-VOC2WAV 1.0
+VOC2WAV 1.1
 by Darkcrafter07, darkcrafter774@gmail.com
 https://github.com/Darkcrafter07/VOC2WAV
