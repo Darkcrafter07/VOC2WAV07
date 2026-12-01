@@ -304,15 +304,17 @@ static void src_seek_abs(audio_src_stream_t *st, long abs_pos)
     st->buf_len  = 0;
 }
 
+#define V2W_PROBE_SZ 32
 static int src_stream_open(audio_src_stream_t *st, const char *path)
 {
-    unsigned char probe[32];
+    int fmt_found, fmt_tag, hdr_off, hdr_b, max_smp;
     long pos, chunk_sz, data_off, data_sz;
-    int fmt_found, fmt_tag, hdr_off;
+    unsigned char probe[V2W_PROBE_SZ];
 
     memset(st, 0, sizeof(audio_src_stream_t));
     strncpy(st->cur_path, path, PATH_BUF_SIZE - 1);
     st->cur_path[PATH_BUF_SIZE - 1] = '\0';
+
     st->fp = fopen(path, "rb");
     if (!st->fp)
     {
@@ -370,30 +372,56 @@ static int src_stream_open(audio_src_stream_t *st, const char *path)
         pos       = 12;
         fseek(st->fp, pos, SEEK_SET);
 
+        // Scan all top-level RIFF chunks ('fmt ', 'fact', 'data')
         while ((pos + 8) <= st->file_len)
         {
             if (fread(probe, 1, 8, st->fp) != 8) break;
-            chunk_sz = (long)(probe[4] | (probe[5] << 8) |
-                             (probe[6] << 16) | ((long)probe[7] << 24));
+            chunk_sz = (long)((unsigned long)probe[4] |
+                             ((unsigned long)probe[5] << 8) |
+                             ((unsigned long)probe[6] << 16) |
+                             ((unsigned long)probe[7] << 24));
             if (chunk_sz < 0 || (pos + 8 + chunk_sz) > st->file_len) break;
 
             if (memcmp(probe, "fmt ", 4) == 0 && chunk_sz >= 16)
             {
                 if (fread(probe + 8, 1, 16, st->fp) != 16) break;
-                fmt_tag               = (int)(probe[8] | (probe[9] << 8));
+                fmt_tag               = (int)(probe[8]  | (probe[9]  << 8));
                 st->src_channels      = (int)(probe[10] | (probe[11] << 8));
-                st->sample_rate       = (long)(probe[12] | (probe[13] << 8) |
-                                              (probe[14] << 16) | ((long)probe[15] << 24));
+                st->sample_rate       = (long)((unsigned long)probe[12] |
+                                              ((unsigned long)probe[13] << 8) |
+                                              ((unsigned long)probe[14] << 16) |
+                                              ((unsigned long)probe[15] << 24));
                 st->adpcm_block_align = (int)(probe[20] | (probe[21] << 8));
                 st->src_bits          = (int)(probe[22] | (probe[23] << 8));
-                fmt_found             = 1;
+
+                // Read wSamplesPerBlock from extended IMA ADPCM fmt chunk if present
+                if (fmt_tag == 0x0011 && chunk_sz >= 20)
+                {
+                    if (fread(probe + 24, 1, 4, st->fp) == 4)
+                    {
+                        st->adpcm_samples_per_blk = (int)(probe[26] | (probe[27] << 8));
+                    }
+                }
+                fmt_found = 1;
             }
-            else if (memcmp(probe, "data", 4) == 0)
+            else if (memcmp(probe, "fact", 4) == 0 && chunk_sz >= 4)
+            {
+                // Read exact total frame count so trailing ADPCM block padding is omitted
+                if (fread(probe + 8, 1, 4, st->fp) == 4)
+                {
+                    st->adpcm_fact_samples = (unsigned long)probe[8] |
+                                             ((unsigned long)probe[9]  << 8) |
+                                             ((unsigned long)probe[10] << 16) |
+                                             ((unsigned long)probe[11] << 24);
+                }
+            }
+            else if (memcmp(probe, "data", 4) == 0 && data_off == 0)
             {
                 data_off = pos + 8;
                 data_sz  = chunk_sz;
-                break;
+                // Do not break early: 'fact' chunk may appear after 'data' in some encoders
             }
+
             pos += 8 + chunk_sz + (chunk_sz & 1);
             fseek(st->fp, pos, SEEK_SET);
         }
@@ -418,9 +446,16 @@ static int src_stream_open(audio_src_stream_t *st, const char *path)
                  st->adpcm_block_align > (4 * st->src_channels) &&
                  st->adpcm_block_align <= MAX_ADPCM_BLK_SZ)
         {
+            hdr_b          = 4 * st->src_channels;
             st->in_kind    = 3; // DVI/IMA ADPCM Mono/Stereo WAV
             st->adpcm_bits = (st->src_bits >= 2 && st->src_bits <= 5) ? st->src_bits : 4;
-            st->data_rem   = data_sz;
+            max_smp        = 1 + (((st->adpcm_block_align - hdr_b) * 8) /
+                                  (st->adpcm_bits * st->src_channels));
+            if (st->adpcm_samples_per_blk <= 0 || st->adpcm_samples_per_blk > max_smp)
+            {
+                st->adpcm_samples_per_blk = max_smp;
+            }
+            st->data_rem = data_sz;
             src_seek_abs(st, data_off);
             return 1;
         }
@@ -449,27 +484,41 @@ static void src_stream_close(audio_src_stream_t *st)
     }
 }
 
-// Helper: pull one sample from a single channel of a DVI/IMA ADPCM WAV stream
+// Helper: pull one sample from a single channel of the buffered ADPCM block
 static int src_adpcm_next_ch_sample(audio_src_stream_t *st, int ch, int *out_smp16)
 {
+    int code, mask, blk_off, half_bytes;
     unsigned char b0;
-    int code, mask;
 
     mask = (1 << st->adpcm_bits) - 1;
-
     while (st->adpcm_bit_cnt[ch] < st->adpcm_bits)
     {
-        if (st->adpcm_blk_bytes_rem <= 0 || !src_read_byte(st, &b0))
+        if (st->src_channels == 1)
         {
-            return 0;
+            blk_off = 4 + st->adpcm_ch_byte[0];
+            if (blk_off >= st->adpcm_block_align)
+                return 0;
+            b0 = st->adpcm_blk[blk_off];
+            st->adpcm_ch_byte[0]++;
         }
-        st->data_rem--;
-        st->adpcm_blk_bytes_rem--;
-        st->adpcm_bit_buf[ch] |= ((unsigned int)b0) << st->adpcm_bit_cnt[ch];
+        else
+        {
+            half_bytes = (st->adpcm_block_align - 8) / 2;
+            if (st->adpcm_ch_byte[ch] >= half_bytes)
+                return 0;
+            // Mirror the encoder's 4-byte DWORD channel interleaving layout
+            blk_off = 8 + ((st->adpcm_ch_byte[ch] >> 2) * 8) + (ch * 4) + (st->adpcm_ch_byte[ch] & 3);
+            if (blk_off >= st->adpcm_block_align)
+                return 0;
+            b0 = st->adpcm_blk[blk_off];
+            st->adpcm_ch_byte[ch]++;
+        }
+
+        st->adpcm_bit_buf[ch] |= ((unsigned long)b0) << st->adpcm_bit_cnt[ch];
         st->adpcm_bit_cnt[ch] += 8;
     }
 
-    code = (int)(st->adpcm_bit_buf[ch] & mask);
+    code = (int)(st->adpcm_bit_buf[ch] & (unsigned long)mask);
     st->adpcm_bit_buf[ch] >>= st->adpcm_bits;
     st->adpcm_bit_cnt[ch] -= st->adpcm_bits;
     *out_smp16 = (int)Decode_ADPCM_DVI_smp(code, st->adpcm_bits,
@@ -481,7 +530,8 @@ static int src_adpcm_next_ch_sample(audio_src_stream_t *st, int ch, int *out_smp
 // Pulls the next decoded 16-bit signed frame (out_l, out_r) from Mono or Stereo source
 static int src_next_frame16(audio_src_stream_t *st, int *out_l, int *out_r)
 {
-    int k, cnt, voc_fmt, ch, hdr_bytes;
+    int k, cnt, voc_fmt, ch;
+    int hdr_bytes, step_idx, h_off;
     unsigned int tc16;
     long blk_len, skip_pos, cur_off;
     unsigned char b0, b1, b2, b3;
@@ -492,118 +542,87 @@ static int src_next_frame16(audio_src_stream_t *st, int *out_l, int *out_r)
     // --- Case A: DVI/IMA ADPCM WAV (2, 3, 4, or 5 bits/sample, Mono or Stereo) ---
     if (st->in_kind == 3)
     {
-        if (st->src_channels == 1)
+        // Stop strictly at exact sample count specified by 'fact' chunk (prevents trailing padding)
+        if (st->adpcm_fact_samples > 0 && st->adpcm_frames_decoded >= st->adpcm_fact_samples)
         {
-            if (st->adpcm_blk_bytes_rem <= 0)
-            {
-                if (st->data_rem <= 0)
-                {
-                    st->eof = 1;
-                    return 0;
-                }
-                if (st->data_rem < (long)st->adpcm_block_align ||
-                    !src_read_byte(st, &b0) || !src_read_byte(st, &b1) ||
-                    !src_read_byte(st, &b2) || !src_read_byte(st, &b3))
-                {
-                    cur_off = st->file_pos - (long)(st->buf_len - st->buf_pos);
-                    fprintf(stderr, "Error: Truncated Mono ADPCM block in '%s' at offset 0x%lX (%ld bytes rem)\n",
-                            st->cur_path, cur_off, st->data_rem);
-                    if (g_rpt_fp) fprintf(g_rpt_fp, "  [ERR] Truncated Mono ADPCM block in '%s' at 0x%lX\n", st->cur_path, cur_off);
-                    st->eof = 1;
-                    return 0;
-                }
-                st->data_rem -= 4;
-                st->adpcm_predictor[0] = (int)(short)(b0 | (b1 << 8));
-                st->adpcm_step_index[0] = (int)b2;
-                if (st->adpcm_step_index[0] < 0) st->adpcm_step_index[0] = 0;
-                if (st->adpcm_step_index[0] > 88) st->adpcm_step_index[0] = 88;
-                st->adpcm_bit_buf[0] = 0;
-                st->adpcm_bit_cnt[0] = 0;
-                st->adpcm_blk_bytes_rem = st->adpcm_block_align - 4;
-                *out_l = st->adpcm_predictor[0];
-                *out_r = st->adpcm_predictor[0];
-                return 1;
-            }
-            if (!src_adpcm_next_ch_sample(st, 0, out_l))
+            st->eof = 1;
+            return 0;
+        }
+
+        // Load the next full ADPCM block when the current block's samples are exhausted
+        if (st->adpcm_blk_samples_rem <= 0)
+        {
+            if (st->data_rem <= 0)
             {
                 st->eof = 1;
                 return 0;
             }
-            *out_r = *out_l;
+            if (st->data_rem < (long)st->adpcm_block_align)
+            {
+                cur_off = st->file_pos - (long)(st->buf_len - st->buf_pos);
+                fprintf(stderr, "Error: Truncated ADPCM block in '%s' at offset 0x%lX (%ld bytes rem)\n",
+                        st->cur_path, cur_off, st->data_rem);
+                if (g_rpt_fp) fprintf(g_rpt_fp, "  [ERR] Truncated ADPCM block in '%s' at 0x%lX\n", st->cur_path, cur_off);
+                st->eof = 1;
+                return 0;
+            }
+
+            // Read entire block into memory in one pass; any trailing padding is auto-discarded
+            for (k = 0; k < st->adpcm_block_align; k++)
+            {
+                if (!src_read_byte(st, &st->adpcm_blk[k]))
+                {
+                    cur_off = st->file_pos - (long)(st->buf_len - st->buf_pos);
+                    fprintf(stderr, "Error: Unexpected EOF reading ADPCM block in '%s' at 0x%lX\n",
+                            st->cur_path, cur_off);
+                    st->eof = 1;
+                    return 0;
+                }
+            }
+            st->data_rem -= (long)st->adpcm_block_align;
+
+            // Parse initial predictor and step index for each channel from block header
+            for (ch = 0; ch < st->src_channels; ch++)
+            {
+                h_off = ch * 4;
+                step_idx = (int)st->adpcm_blk[h_off + 2];
+                if (step_idx < 0)  step_idx = 0;
+                if (step_idx > 88) step_idx = 88;
+                st->adpcm_predictor[ch]  = (int)(short)(st->adpcm_blk[h_off] | (st->adpcm_blk[h_off + 1] << 8));
+                st->adpcm_step_index[ch] = step_idx;
+                st->adpcm_bit_buf[ch]    = 0;
+                st->adpcm_bit_cnt[ch]    = 0;
+                st->adpcm_ch_byte[ch]    = 0;
+            }
+
+            st->adpcm_blk_samples_rem = st->adpcm_samples_per_blk - 1;
+            st->adpcm_frames_decoded++;
+            *out_l = st->adpcm_predictor[0];
+            *out_r = (st->src_channels == 2) ? st->adpcm_predictor[1] : st->adpcm_predictor[0];
             return 1;
+        }
+
+        if (!src_adpcm_next_ch_sample(st, 0, out_l))
+        {
+            st->eof = 1;
+            return 0;
+        }
+        if (st->src_channels == 2)
+        {
+            if (!src_adpcm_next_ch_sample(st, 1, out_r))
+            {
+                st->eof = 1;
+                return 0;
+            }
         }
         else
         {
-            // Stereo IMA ADPCM: 4-byte header L + 4-byte header R, then 4-byte words L, R, L, R...
-            if (st->adpcm_blk_bytes_rem <= 0)
-            {
-                hdr_bytes = 8;
-                if (st->data_rem <= 0)
-                {
-                    st->eof = 1;
-                    return 0;
-                }
-                if (st->data_rem < (long)st->adpcm_block_align)
-                {
-                    cur_off = st->file_pos - (long)(st->buf_len - st->buf_pos);
-                    fprintf(stderr, "Error: Truncated Stereo ADPCM block in '%s' at offset 0x%lX (%ld bytes rem)\n",
-                            st->cur_path, cur_off, st->data_rem);
-                    if (g_rpt_fp) fprintf(g_rpt_fp, "  [ERR] Truncated Stereo ADPCM block in '%s' at 0x%lX\n", st->cur_path, cur_off);
-                    st->eof = 1;
-                    return 0;
-                }
-                for (ch = 0; ch < 2; ch++)
-                {
-                    if (!src_read_byte(st, &b0) || !src_read_byte(st, &b1) ||
-                        !src_read_byte(st, &b2) || !src_read_byte(st, &b3))
-                    {
-                        cur_off = st->file_pos - (long)(st->buf_len - st->buf_pos);
-                        fprintf(stderr, "Error: Unexpected EOF reading Stereo ADPCM header in '%s' at 0x%lX\n",
-                                st->cur_path, cur_off);
-                        st->eof = 1;
-                        return 0;
-                    }
-                    st->adpcm_predictor[ch] = (int)(short)(b0 | (b1 << 8));
-                    st->adpcm_step_index[ch] = (int)b2;
-                    if (st->adpcm_step_index[ch] < 0) st->adpcm_step_index[ch] = 0;
-                    if (st->adpcm_step_index[ch] > 88) st->adpcm_step_index[ch] = 88;
-                    st->adpcm_bit_buf[ch] = 0;
-                    st->adpcm_bit_cnt[ch] = 0;
-                }
-                st->data_rem -= hdr_bytes;
-                st->adpcm_blk_bytes_rem = st->adpcm_block_align - hdr_bytes;
-                st->adpcm_ch_byte_cnt = 0;
-                *out_l = st->adpcm_predictor[0];
-                *out_r = st->adpcm_predictor[1];
-                return 1;
-            }
-            // Refill 4-byte (32-bit) interleaved channel chunks when both bit buffers are low
-            if (st->adpcm_bit_cnt[0] < st->adpcm_bits && st->adpcm_bit_cnt[1] < st->adpcm_bits)
-            {
-                for (ch = 0; ch < 2; ch++)
-                {
-                    for (k = 0; k < 4; k++)
-                    {
-                        if (st->adpcm_blk_bytes_rem <= 0 || !src_read_byte(st, &b0))
-                        {
-                            st->eof = 1;
-                            return 0;
-                        }
-                        st->data_rem--;
-                        st->adpcm_blk_bytes_rem--;
-                        st->adpcm_bit_buf[ch] |= ((unsigned int)b0) << st->adpcm_bit_cnt[ch];
-                        st->adpcm_bit_cnt[ch] += 8;
-                    }
-                }
-            }
-            if (!src_adpcm_next_ch_sample(st, 0, out_l) ||
-                !src_adpcm_next_ch_sample(st, 1, out_r))
-            {
-                st->eof = 1;
-                return 0;
-            }
-            return 1;
+            *out_r = *out_l;
         }
+
+        st->adpcm_blk_samples_rem--;
+        st->adpcm_frames_decoded++;
+        return 1;
     }
 
     // --- Case B: Creative VOC or Uncompressed PCM WAV ---
@@ -2169,12 +2188,13 @@ static int print_usage(const char *prog)
     int scr_cols = 80, run_prompt = 0, len, vis_len;
     const char *line_str;
     const char *sub_str;
-
 #if defined(__WATCOMC__)
     union REGS regs;
+#if defined(__386__)
     unsigned short *vram;
-    unsigned char rows_bda;
-    unsigned short cols_bda;
+#else
+    unsigned short far *vram;
+#endif
     int scr_rows, c;
     char status_bar[128];
     unsigned short attr;
@@ -2191,7 +2211,6 @@ static int print_usage(const char *prog)
     struct winsize ws;
     char status_bar[128];
 #endif
-
     total_lines = (int)(sizeof(v2w_help_lines) / sizeof(v2w_help_lines[0]));
     page_rows = 22;
 
@@ -2213,15 +2232,34 @@ static int print_usage(const char *prog)
 
 #if defined(__WATCOMC__)
     {
-        vram = (unsigned short *)0xB8000L;
-        rows_bda = *(unsigned char *)0x00400084L;
-        cols_bda = *(unsigned short *)0x0040004AL;
-        scr_cols = (cols_bda >= 40 && cols_bda <= 132) ? (int)cols_bda : 80;
-        scr_rows = (rows_bda >= 10 && rows_bda <= 60) ? ((int)rows_bda + 1) : 25;
+        unsigned short vseg;
+        int vid_mode;
+
+        // Query active video mode and columns via BIOS INT 10h AH=0Fh
+        memset(&regs, 0, sizeof(regs));
+        regs.h.ah = 0x0F;
+        int386(0x10, &regs, &regs);
+        vid_mode = (int)(regs.h.al & 0x7F);
+        scr_cols = (regs.h.ah >= 40 && regs.h.ah <= 132) ? (int)regs.h.ah : 80;
+
+        // Query screen rows via BIOS INT 10h AX=1130h (EGA/VGA font info)
+        memset(&regs, 0, sizeof(regs));
+        regs.w.ax = 0x1130;
+        regs.h.bh = 0x00;
+        int386(0x10, &regs, &regs);
+        scr_rows = (regs.h.dl >= 10 && regs.h.dl <= 60) ? ((int)regs.h.dl + 1) : 25;
+
+        // Select monochrome (0xB000) or color (0xB800) text VRAM base
+        vseg = (vid_mode == 0x07) ? 0xB000U : 0xB800U;
+#if defined(__386__)
+        vram = (unsigned short *)((unsigned long)vseg << 4);
+#else
+        vram = (unsigned short far *)MK_FP(vseg, 0x0000);
+#endif
 
         page_rows = scr_rows - 2;
-        max_top  = (total_lines > page_rows) ? (total_lines - page_rows) : 0;
-        max_left = (max_line_len > scr_cols) ? (max_line_len - scr_cols) : 0;
+        max_top   = (total_lines > page_rows) ? (total_lines - page_rows) : 0;
+        max_left  = (max_line_len > scr_cols) ? (max_line_len - scr_cols) : 0;
 
         while (1)
         {
@@ -2234,7 +2272,6 @@ static int print_usage(const char *prog)
                     ch_out = (c < len) ? (unsigned char)status_bar[c] : ' ';
                     vram[c] = (unsigned short)(0x1F00U | ch_out);
                 }
-
                 for (r = 0; r < page_rows; r++)
                 {
                     line_str = ((top + r) < total_lines) ? (const char *)v2w_help_lines[top + r] : "";
@@ -2244,17 +2281,14 @@ static int print_usage(const char *prog)
                     {
                         attr = 0x0E00U;
                     }
-
                     sub_str = (left < len) ? (line_str + left) : "";
                     vis_len = (int)strlen(sub_str);
-
                     for (c = 0; c < scr_cols; c++)
                     {
                         ch_out = (c < vis_len) ? (unsigned char)sub_str[c] : ' ';
                         vram[(r + 1) * scr_cols + c] = (unsigned short)(attr | ch_out);
                     }
                 }
-
                 sprintf(status_bar, " [Arrows/PgUp/PgDn/Home/End] L:%d-%d/%d C:%d | [Enter] Cmd | [Esc/Q] Exit",
                         top + 1, (top + page_rows < total_lines) ? (top + page_rows) : total_lines,
                         total_lines, left + 1);
@@ -2264,10 +2298,8 @@ static int print_usage(const char *prog)
                     ch_out = (c < len) ? (unsigned char)status_bar[c] : ' ';
                     vram[(scr_rows - 1) * scr_cols + c] = (unsigned short)(0x7000U | ch_out);
                 }
-
                 redraw = 0;
             }
-
             ch = getch();
             // ---=== SCROLL BLOCK 1 - START
             if (ch == 0 || ch == 0xE0)
@@ -2342,7 +2374,7 @@ static int print_usage(const char *prog)
                 break;
             }
         }
-
+        memset(&regs, 0, sizeof(regs));
         regs.w.ax = 0x0600;
         regs.h.bh = 0x07;
         regs.w.cx = 0x0000;
@@ -2350,6 +2382,7 @@ static int print_usage(const char *prog)
         regs.h.dl = (unsigned char)(scr_cols - 1);
         int386(0x10, &regs, &regs);
 
+        memset(&regs, 0, sizeof(regs));
         regs.h.ah = 0x02;
         regs.h.bh = 0x00;
         regs.w.dx = 0x0000;

@@ -1,6 +1,6 @@
 WATCOM Linker Version 11.0
 Copyright by Sybase, Inc., and its subsidiaries, 1985, 1997.
-Created on:       26/11/28 13:20:18
+Created on:       26/12/01 14:32:27
 Executable Image: VOC2WAV.EXE
 creating a DOS/4G executable
 
@@ -12,7 +12,7 @@ creating a DOS/4G executable
 Group                           Address              Size
 =====                           =======              ====
 
-DGROUP                          0002:00000000        000199b0
+DGROUP                          0002:00000000        00019910
 
 
 
@@ -27,21 +27,21 @@ BEGTEXT                CODE           AUTO           0001:00000000   00000010
 _TEXT                  CODE           AUTO           0001:00000010   0000c1ba
 _NULL                  BEGDATA        DGROUP         0002:00000000   00000004
 _AFTERNULL             BEGDATA        DGROUP         0002:00000004   00000000
-CONST                  DATA           DGROUP         0002:00000004   00002204
-CONST2                 DATA           DGROUP         0002:00002208   00000000
-_DATA                  DATA           DGROUP         0002:00002208   00000a01
-YIB                    DATA           DGROUP         0002:00002c0a   00000000
-YI                     DATA           DGROUP         0002:00002c0a   0000000c
-YIE                    DATA           DGROUP         0002:00002c16   00000000
-XIB                    DATA           DGROUP         0002:00002c16   00000000
-XI                     DATA           DGROUP         0002:00002c16   00000036
-XIE                    DATA           DGROUP         0002:00002c4c   00000000
-TIB                    DATA           DGROUP         0002:00002c4c   00000000
-TI                     DATA           DGROUP         0002:00002c4c   00000000
-TIE                    DATA           DGROUP         0002:00002c4c   00000000
-DATA                   DATA           DGROUP         0002:00002c4c   00000000
-_BSS                   BSS            DGROUP         0002:00002c50   0000055c
-STACK                  STACK          DGROUP         0002:000031b0   00016800
+CONST                  DATA           DGROUP         0002:00000004   00002168
+CONST2                 DATA           DGROUP         0002:0000216c   00000000
+_DATA                  DATA           DGROUP         0002:0000216c   00000a01
+YIB                    DATA           DGROUP         0002:00002b6e   00000000
+YI                     DATA           DGROUP         0002:00002b6e   0000000c
+YIE                    DATA           DGROUP         0002:00002b7a   00000000
+XIB                    DATA           DGROUP         0002:00002b7a   00000000
+XI                     DATA           DGROUP         0002:00002b7a   00000036
+XIE                    DATA           DGROUP         0002:00002bb0   00000000
+TIB                    DATA           DGROUP         0002:00002bb0   00000000
+TI                     DATA           DGROUP         0002:00002bb0   00000000
+TIE                    DATA           DGROUP         0002:00002bb0   00000000
+DATA                   DATA           DGROUP         0002:00002bb0   00000000
+_BSS                   BSS            DGROUP         0002:00002bb0   0000055c
+STACK                  STACK          DGROUP         0002:00003110   00016800
 
 
                         +----------------+
@@ -55,10 +55,10 @@ Address        Symbol
 =======        ======
 
 Module: voc2wav.obj(C:\Games\VOC2WAV\SRC\voc2wav.c)
-0001:00003368+ v2w_convert_single_
-0001:0000386c+ v2w_merge_list_
-0001:00003d2c+ v2w_merge_directory_
-0001:000042c4+ v2w_convert_all_files_
+0001:000032d4+ v2w_convert_single_
+0001:000037d8+ v2w_merge_list_
+0001:00003c98+ v2w_merge_directory_
+0001:00004230+ v2w_convert_all_files_
 0001:00005a50  main_
 Module: clib3r.lib(fopen)
 0001:00005b3b+ __open_flags_
@@ -79,11 +79,11 @@ Module: clib3r.lib(strrchr)
 Module: clib3r.lib(sprintf)
 0001:0000602c  sprintf_
 Module: clib3r.lib(iob)
-0002:0000220c  ___iob
-0002:00002414  ___tmpfnext
-0002:00002415  __fmode
-0002:00002c50  ___OpenStreams
-0002:00002c54  ___ClosedStreams
+0002:00002170  ___iob
+0002:00002378  ___tmpfnext
+0002:00002379  __fmode
+0002:00002bb0  ___OpenStreams
+0002:00002bb4  ___ClosedStreams
 Module: clib3r.lib(fflush)
 0001:0000604d  fflush_
 Module: clib3r.lib(fgetc)
@@ -103,12 +103,12 @@ Module: clib3r.lib(ftell)
 Module: clib3r.lib(errno)
 0001:000065ad  __get_errno_ptr_
 0001:000065b3  __get_doserrno_ptr_
-0002:00002c58+ _errno
-0002:00002c5c+ __doserrno
+0002:00002bb8+ _errno
+0002:00002bbc+ __doserrno
 Module: clib3r.lib(strerror)
 0001:000065b9  strerror_
-0002:0000241c+ _sys_nerr
-0002:00002420+ _sys_errlist
+0002:00002380+ _sys_nerr
+0002:00002384+ _sys_errlist
 Module: clib3r.lib(fwrite)
 0001:000065d3  fwrite_
 Module: clib3r.lib(stricmp)
@@ -128,13 +128,13 @@ Module: clib3r.lib(qsort)
 Module: clib3r.lib(nfree)
 0001:00006e59  _nfree_
 0001:00006e59  free_
-0002:00002c60  ___MiniHeapFreeRover
+0002:00002bc0  ___MiniHeapFreeRover
 Module: clib3r.lib(_imkdir_)
 0001:00006f54  _mkdir_
-Module: clib3r.lib(getch)
-0001:00006f59  getch_
 Module: clib3r.lib(int386)
-0001:00006f76  int386_
+0001:00006f59  int386_
+Module: clib3r.lib(getch)
+0001:00006f76  getch_
 Module: clib3r.lib(strtol)
 0001:000070d2  strtoul_
 0001:000070dc* strtol_
@@ -143,9 +143,9 @@ Module: clib3r.lib(fgets)
 Module: clib3r.lib(cstart)
 0001:00000003* ___begtext
 0002:00000000* __nullarea
-0002:00002550* __GDAptr
-0002:00002554* __D16Infoseg
-0002:00002556  __x386_zero_base_selector
+0002:000024b4* __GDAptr
+0002:000024b8* __D16Infoseg
+0002:000024ba  __x386_zero_base_selector
 0001:00007198  _cstart_
 0001:00007427  __exit_
 0001:00007429  __do_exit_with_msg__
@@ -153,13 +153,13 @@ Module: clib3r.lib(cstart)
 0001:00007464  ___GETDSStart_
 0001:0000746f  ___GETDSEnd_
 Module: clib3r.lib(argcv)
-0002:00002c64  __argc
-0002:00002c68  __argv
-0002:00002c6c  ___argc
-0002:00002c70  ___argv
+0002:00002bc4  __argc
+0002:00002bc8  __argv
+0002:00002bcc  ___argc
+0002:00002bd0  ___argv
 Module: clib3r.lib(comtflag)
 0001:0000746f* __set_commode_
-0002:00002558  __commode
+0002:000024bc  __commode
 Module: clib3r.lib(seterrno)
 0001:0000747a  __set_errno_
 0001:00007486* __set_EDOM_
@@ -221,41 +221,41 @@ Module: clib3r.lib(fputc)
 Module: clib3r.lib(doserror)
 0001:000080da  __doserror_
 Module: clib3r.lib(crwdata)
-0002:00002610  __psp
-0002:0000263b  __osmajor
-0002:0000263c  __osminor
-0002:00002632  __Extender
-0002:00002633  __ExtenderSubtype
-0002:00002634  __X32VM
-0002:00002614* __x386_stacklow
-0002:00002608  __LpCmdLine
-0002:0000260c  __LpPgmName
-0002:00002600  __dynend
-0002:00002604  __curbrk
-0002:00002614  __STACKLOW
-0002:00002618  __STACKTOP
-0002:0000261c  __ASTACKSIZ
-0002:00002620  __ASTACKPTR
-0002:00002624  __cbyte
-0002:00002628* __cbyte2
-0002:0000262c  __child
-0002:00002635  __Envptr
-0002:00002639  __Envseg
-0002:00002630  __no87
-0002:0000263d  __FPE_handler
-0002:0000263d  ___FPE_handler
+0002:00002574  __psp
+0002:0000259f  __osmajor
+0002:000025a0  __osminor
+0002:00002596  __Extender
+0002:00002597  __ExtenderSubtype
+0002:00002598  __X32VM
+0002:00002578* __x386_stacklow
+0002:0000256c  __LpCmdLine
+0002:00002570  __LpPgmName
+0002:00002564  __dynend
+0002:00002568  __curbrk
+0002:00002578  __STACKLOW
+0002:0000257c  __STACKTOP
+0002:00002580  __ASTACKSIZ
+0002:00002584  __ASTACKPTR
+0002:00002588  __cbyte
+0002:0000258c* __cbyte2
+0002:00002590  __child
+0002:00002599  __Envptr
+0002:0000259d  __Envseg
+0002:00002594  __no87
+0002:000025a1  __FPE_handler
+0002:000025a1  ___FPE_handler
 Module: clib3r.lib(nmalloc)
 0001:000080ee  _nmalloc_
 0001:000080ee  malloc_
-0002:00002644  ___nheapbeg
-0002:00002648  ___MiniHeapRover
-0002:0000264c  ___LargestSizeB4MiniHeapRover
+0002:000025a8  ___nheapbeg
+0002:000025ac  ___MiniHeapRover
+0002:000025b0  ___LargestSizeB4MiniHeapRover
 Module: clib3r.lib(mem)
 0001:000081d0  __MemAllocator
 0001:00008280  __MemFree
 Module: clib3r.lib(heapmod)
-0002:00002c80  ___nheap_clean
-0002:00002c81* ___fheap_clean
+0002:00002be0  ___nheap_clean
+0002:00002be1* ___fheap_clean
 Module: clib3r.lib(mkdir)
 0001:000083b0  mkdir_
 Module: clib3r.lib(segread)
@@ -263,7 +263,7 @@ Module: clib3r.lib(segread)
 Module: clib3r.lib(intx386)
 0001:000083f9  int386x_
 Module: clib3r.lib(istable)
-0002:00002650  __IsTable
+0002:000025b4  __IsTable
 Module: clib3r.lib(cmain386)
 0001:00008412  __CMain
 Module: clib3r.lib(initrtns)
@@ -276,9 +276,9 @@ Module: clib3r.lib(initargv)
 Module: clib3r.lib(iomode)
 0001:000086f7  __IOMode_
 0001:0000874c  __SetIOMode_
-0002:00002754  ___NFiles
-0002:00002758+ ___init_mode
-0002:000027a8+ __iomode
+0002:000026b8  ___NFiles
+0002:000026bc+ ___init_mode
+0002:0000270c+ __iomode
 Module: clib3r.lib(isatt)
 0001:0000876d  isatty_
 Module: clib3r.lib(dosret)
@@ -286,7 +286,7 @@ Module: clib3r.lib(dosret)
 0001:00008792* _dosretax_
 0001:00008796  __set_errno_dos_
 Module: clib3r.lib(umaskval)
-0002:000027c0  ___umaskval
+0002:00002724  ___umaskval
 Module: clib3r.lib(prtf)
 0001:000087fa  __prtf_
 Module: clib3r.lib(accss)
@@ -326,29 +326,29 @@ Module: clib3r.lib(stk)
 Module: clib3r.lib(cinit)
 0001:0000a2de  __CommonInit_
 Module: clib3r.lib(___argc)
-0002:00002c84  ____Argc
-0002:00002c88  ____Argv
+0002:00002be4  ____Argc
+0002:00002be8  ____Argv
 Module: clib3r.lib(exit)
 0001:0000a339  __null_int23_exit_
 0001:0000a33a  exit_
 0001:0000a35d+ _exit_
-0002:000027d8  ___int23_exit
-0002:000027dc  ___FPE_handler_exit
+0002:0000273c  ___int23_exit
+0002:00002740  ___FPE_handler_exit
 Module: clib3r.lib(sgdef086)
-0002:00002c16  __Start_XI
-0002:00002c4c  __End_XI
-0002:00002c0a  __Start_YI
-0002:00002c16  __End_YI
+0002:00002b7a  __Start_XI
+0002:00002bb0  __End_XI
+0002:00002b6e  __Start_YI
+0002:00002b7a  __End_YI
 Module: clib3r.lib(histsplt)
-0002:00002c8c  ___historical_splitparms
+0002:00002bec  ___historical_splitparms
 Module: clib3r.lib(wctomb)
 0001:0000a374  wctomb_
 Module: clib3r.lib(itoa)
 0001:0000a3a0+ utoa_
 0001:0000a3e9  itoa_
 Module: clib3r.lib(noefgfmt)
-0002:00002808  ___EFG_printf
-0002:0000280c* ___EFG_scanf
+0002:0000276c  ___EFG_printf
+0002:00002770* ___EFG_scanf
 Module: clib3r.lib(lltoa)
 0001:0000a416  __clib_ulltoa_
 0001:0000a4ad* __clib_lltoa_
@@ -356,16 +356,16 @@ Module: clib3r.lib(ltoa)
 0001:0000a503  ultoa_
 0001:0000a54c* ltoa_
 Module: clib3r.lib(mbisdbcs)
-0002:00002c90  ___IsDBCS
+0002:00002bf0  ___IsDBCS
 Module: clib3r.lib(mbislead)
 0001:0000a567* _ismbblead_
-0002:00002c94  ___MBCSIsTable
+0002:00002bf4  ___MBCSIsTable
 Module: clib3r.lib(toupper)
 0001:0000a57c  toupper_
 Module: clib3r.lib(environ)
-0002:00002d98  ___env_mask
-0002:00002d9c  _environ
-0002:00002da0* __wenviron
+0002:00002cf8  ___env_mask
+0002:00002cfc  _environ
+0002:00002d00* __wenviron
 Module: clib3r.lib(mbsnicmp)
 0001:0000a58a  _mbsnicmp_
 Module: clib3r.lib(dosfile)
@@ -374,17 +374,17 @@ Module: clib3r.lib(dosfile)
 0001:0000a61b* _dos_open_
 Module: clib3r.lib(enterdb)
 0001:0000a62a  __EnterWVIDEO_
-0002:00002860+ ___WD_Present
+0002:000027c4+ ___WD_Present
 Module: clib3r.lib(minreal)
-0002:00002da4  ___minreal
+0002:00002d04  ___minreal
 Module: clib3r.lib(heapen)
 0001:0000a650* _heapenable_
-0002:00002864  ___heap_enabled
+0002:000027c8  ___heap_enabled
 Module: clib3r.lib(sbrk386)
 0001:0000a660* sbrk_
 0001:0000a720  __brk_
 Module: clib3r.lib(amblksiz)
-0002:00002868  __amblksiz
+0002:000027cc  __amblksiz
 Module: clib3r.lib(sigsy)
 0001:0000a8f2  __DPMI_hosted_
 0001:0000a97d  __restore_int23_
@@ -398,7 +398,7 @@ Module: clib3r.lib(mbinit)
 0001:0000af2f  __mbinit_
 0001:0000b076+ dos_get_dbcs_lead_table_
 0001:0000b178+ dos_get_code_page_
-0002:00002888  ___MBCodePage
+0002:000027ec  ___MBCodePage
 Module: clib3r.lib(setenvp)
 0001:0000b2e2  __setenvp_
 Module: clib3r.lib(mbterm)
@@ -418,13 +418,13 @@ Module: clib3r.lib(d_setvec)
 0001:0000b65f  _dos_setvect_
 Module: clib3r.lib(nonibm)
 0001:0000b68a+ __is_nonIBM_
-0002:000028c0  ___NonIBM
+0002:00002824  ___NonIBM
 Module: clib3r.lib(d_getvec)
 0001:0000b6e2  _dos_getvect_
 Module: clib3r.lib(intr)
 0001:0000b712  intr_
 Module: clib3r.lib(inirmsel)
-0002:000031a8  __ExtenderRealModeSelector
+0002:00003108  __ExtenderRealModeSelector
 Module: clib3r.lib(mbccpy)
 0001:0000b81e  _mbccpy_
 Module: clib3r.lib(mbclen)
@@ -436,7 +436,7 @@ Module: clib3r.lib(mbccmp)
 Module: clib3r.lib(abort)
 0001:0000b921* abort_
 0001:0000b927  __terminate_
-0002:000028c4  ___abort
+0002:00002828  ___abort
 Module: clib3r.lib(cntrl87)
 0001:0000b939  _control87_
 Module: D:\WATCOM\lib386\math387r.lib(grabfpe)
@@ -448,8 +448,8 @@ Module: clib3r.lib(mbcupper)
 Module: clib3r.lib(mbconv)
 0001:0000ba5a  _mbvtop_
 Module: clib3r.lib(01h)
-0002:000028c8  __8087
-0002:000028c9  __real87
+0002:0000282c  __8087
+0002:0000282d  __real87
 Module: clib3r.lib(grabfp87)
 0001:0000ba74  __GrabFP87_
 Module: clib3r.lib(mbdtoupp)
@@ -459,9 +459,9 @@ Module: clib3r.lib(chk8087)
 0001:0000bb3d* _fpreset_
 0001:0000bb47  __chk8087_
 Module: clib3r.lib(fpe387)
-0002:000028cc  ___PMSeg
-0002:000028ce  ___PMAddr
-0002:000028d2  ___RMAddr
+0002:00002830  ___PMSeg
+0002:00002832  ___PMAddr
+0002:00002836  ___RMAddr
 0001:0000bb8c  __Init_FPE_handler_
 0001:0000bbe9  __Fini_FPE_handler_
 Module: clib3r.lib(fpeinth)
@@ -473,10 +473,10 @@ Module: clib3r.lib(fpeinth)
 Module: clib3r.lib(ismbdlow)
 0001:0000bea3  _ismbdlower_
 Module: clib3r.lib(save8087)
-0002:00002af4  ___Save8087
-0002:00002af8  ___Rest8087
+0002:00002a58  ___Save8087
+0002:00002a5c  ___Rest8087
 Module: clib3r.lib(8087cw)
-0002:00002afc  __8087cw
+0002:00002a60  __8087cw
 Module: clib3r.lib(init8087)
 0001:0000bee8  __init_80x87
 Module: clib3r.lib(fpephar)
@@ -494,15 +494,15 @@ Module: clib3r.lib(fpeintel)
 Module: clib3r.lib(mbislegl)
 0001:0000c0f7  _ismbclegal_
 Module: clib3r.lib(fpeint)
-0002:00002b00  ___FPE_int
-0002:00002b01  ___IRQ_num
-0002:00002b02  ___IRQ_int
-0002:00002b03  ___MST_pic
-0002:00002b04+ ___SLV_pic
+0002:00002a64  ___FPE_int
+0002:00002a65  ___IRQ_num
+0002:00002a66  ___IRQ_int
+0002:00002a67  ___MST_pic
+0002:00002a68+ ___SLV_pic
 Module: clib3r.lib(mbistrai)
 0001:0000c195  _ismbbtrail_
 Module: clib3r.lib(isktable)
-0002:00002b08  __IsKTable
+0002:00002a6c  __IsKTable
 
 
                         +----------------------+
@@ -527,6 +527,6 @@ D:\WATCOM\lib386\math387r.lib
                         +-----------------------+
 
 Stack size:  00016800 (92160.)
-Memory size:  00025b7a (154490.)
+Memory size:  00025ada (154330.)
 Entry point address: 0001:00007198
 Link time: 00:00.28

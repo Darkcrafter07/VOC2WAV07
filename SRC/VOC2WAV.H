@@ -23,6 +23,7 @@
 // - Batch folder mode:
 //          ... (-convallfiles, -convtofolder) & Auto-merge (-merge, -mergename)
 //==============================================================================
+
 #ifndef VOC2WAV_H
 #define VOC2WAV_H
 
@@ -112,18 +113,20 @@ typedef struct
     int  voc_loop_cnt;
     int  voc_silence;
 
-    // DVI ADPCM decoder state (up to 2 channels)
-    int  adpcm_block_align;
-    int  adpcm_bits;
-    int  adpcm_predictor[2];
-    int  adpcm_step_index[2];
-    unsigned int adpcm_bit_buf[2];
-    int  adpcm_bit_cnt[2];
-    int  adpcm_blk_bytes_rem;
-    int  adpcm_cur_ch;     // Current channel index (0=L, 1=R) in interleaved 4-byte words
-    int  adpcm_ch_byte_cnt;
-
-    int  eof;
+    // DVI ADPCM decoder state (up to 2 channels, full-block buffered)
+    int           adpcm_block_align;
+    int           adpcm_bits;
+    int           adpcm_samples_per_blk;
+    int           adpcm_blk_samples_rem;
+    unsigned char adpcm_blk[MAX_ADPCM_BLK_SZ];
+    int           adpcm_predictor[2];
+    int           adpcm_step_index[2];
+    unsigned long adpcm_bit_buf[2];
+    int           adpcm_bit_cnt[2];
+    int           adpcm_ch_byte[2];
+    unsigned long adpcm_fact_samples;   // Exact sample count from 'fact' chunk (0 if absent)
+    unsigned long adpcm_frames_decoded; // Total stereo/mono frames decoded so far
+    int           eof;
 } audio_src_stream_t;
 
 //------------------------------------------------------------------------------
